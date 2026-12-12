@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="460" viewBox="0 0 1200 460"
+     role="img" aria-labelledby="title desc">
+  <title id="title">oak-pr-review 全流程双门禁架构图</title>
+  <desc id="desc">展示 oak-pr-review 从只读上下文采样、双轴独立审查、Gate 1 拦截、本地 CI 门禁、Gate 2 拦截到生成纯英文 PR 正文的四阶段闭环。</desc>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1198" height="458" rx="24" fill="#0D1117" stroke="#30363D" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="56" y="64" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="30" font-weight="700" fill="#F0F6FC">全流程双门禁架构（full 模式）</text>
+  <text x="1144" y="62" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#8B949E">支持一键串行全流程，也可按需单跑任一阶段</text>
+
+  <!-- Stage 0: Collect -->
+  <g transform="translate(56 96)">
+    <rect x="0" y="0" width="244" height="224" rx="14" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+    <rect x="18" y="18" width="118" height="28" rx="8" fill="#1F242C" stroke="#484F58" stroke-width="1"/>
+    <text x="77" y="37" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#C9D1D9">0 · 只读采样</text>
+    <text x="18" y="76" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="22" font-weight="700" fill="#F0F6FC">上下文采集脚本</text>
+    <text x="18" y="112" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#C9D1D9">• 自动识别 oak / quercus</text>
+    <text x="18" y="142" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#C9D1D9">• 分支提交 + 工作区同审</text>
+    <text x="18" y="172" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#C9D1D9">• 查 gitlink 与 CLA 签署</text>
+    <text x="18" y="202" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#C9D1D9">• 自动产出必检命令表</text>
+  </g>
+
+  <!-- Arrow 0 -> 1 -->
+  <g stroke="#484F58" stroke-width="2.5" fill="none">
+    <line x1="306" y1="208" x2="330" y2="208"/>
+    <path d="M323 200 L332 208 L323 216"/>
+  </g>
+
+  <!-- Stage 1: Review -->
+  <g transform="translate(338 96)">
+    <rect x="0" y="0" width="244" height="224" rx="14" fill="#161B22" stroke="#2EA043" stroke-width="1.5"/>
+    <rect x="18" y="18" width="118" height="28" rx="8" fill="#12261E" stroke="#2EA043" stroke-width="1"/>
+    <text x="77" y="37" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700" fill="#3FB950">1 · review</text>
+    <text x="18" y="76" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="22" font-weight="700" fill="#F0F6FC">双轴防掩盖审查</text>
+    <text x="18" y="112" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#C9D1D9">• 轴1：Bug / FFI / 并发</text>
+    <text x="18" y="142" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#C9D1D9">• 轴1：单测缺失与精简</text>
+    <text x="18" y="172" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#C9D1D9">• 轴2：Oak 硬性规范</text>
+    <text x="18" y="202" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#C9D1D9">• 轴2：Issue / Spec 对齐</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <g stroke="#E08A3C" stroke-width="2.5" fill="none">
+    <line x1="588" y1="208" x2="612" y2="208"/>
+    <path d="M605 200 L614 208 L605 216"/>
+  </g>
+
+  <!-- Stage 2: CI Check -->
+  <g transform="translate(620 96)">
+    <rect x="0" y="0" width="244" height="224" rx="14" fill="#161B22" stroke="#E08A3C" stroke-width="1.5"/>
+    <rect x="18" y="18" width="136" height="28" rx="8" fill="#2B1D12" stroke="#E08A3C" stroke-width="1"/>
+    <text x="86" y="37" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700" fill="#F2B366">2 · ci-check</text>
+    <text x="18" y="76" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="22" font-weight="700" fill="#F0F6FC">本地 CI 门禁</text>
+    <text x="18" y="112" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#C9D1D9">• 根仓 + 3 个 ai/ 格式化</text>
+    <text x="18" y="142" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#C9D1D9">• SDK 守卫与 C ABI 检查</text>
+    <text x="18" y="172" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#C9D1D9">• 全量 --no-run 编译测试</text>
+    <text x="18" y="202" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#C9D1D9">• 跨仓防抢跑与洁净度</text>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <g stroke="#58A6FF" stroke-width="2.5" fill="none">
+    <line x1="870" y1="208" x2="894" y2="208"/>
+    <path d="M887 200 L896 208 L887 216"/>
+  </g>
+
+  <!-- Stage 3: PR Draft -->
+  <g transform="translate(902 96)">
+    <rect x="0" y="0" width="242" height="224" rx="14" fill="#161B22" stroke="#58A6FF" stroke-width="1.5"/>
+    <rect x="18" y="18" width="136" height="28" rx="8" fill="#132238" stroke="#58A6FF" stroke-width="1"/>
+    <text x="86" y="37" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700" fill="#58A6FF">3 · pr-draft</text>
+    <text x="18" y="76" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="22" font-weight="700" fill="#F0F6FC">上游纯英文 PR</text>
+    <text x="18" y="112" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#C9D1D9">• 高信号 Summary 视觉图</text>
+    <text x="18" y="142" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#C9D1D9">• 仅写实测 Evidence 证据</text>
+    <text x="18" y="172" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#C9D1D9">• 单/双向门与影响面评估</text>
+    <text x="18" y="202" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#C9D1D9">• CLA 签署与 AI 来源披露</text>
+  </g>
+
+  <!-- Gate drop lines -->
+  <line x1="460" y1="320" x2="460" y2="346" stroke="#F85149" stroke-width="2" stroke-dasharray="5 4"/>
+  <line x1="742" y1="320" x2="742" y2="346" stroke="#F85149" stroke-width="2" stroke-dasharray="5 4"/>
+
+  <!-- Gate 1 Bar -->
+  <g transform="translate(56 348)">
+    <rect x="0" y="0" width="526" height="72" rx="12" fill="#2D1418" stroke="#F85149" stroke-width="1.2"/>
+    <rect x="0" y="0" width="8" height="72" rx="4" fill="#F85149"/>
+    <text x="24" y="30" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="700" fill="#FF7B72">GATE 1 · 审查拦截（进入 CI 前）</text>
+    <text x="24" y="56" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#F0F6FC">存在 Must fix、硬规范违规或核心 Spec 缺失立即停下修复</text>
+  </g>
+
+  <!-- Gate 2 Bar -->
+  <g transform="translate(618 348)">
+    <rect x="0" y="0" width="526" height="72" rx="12" fill="#2D1418" stroke="#F85149" stroke-width="1.2"/>
+    <rect x="0" y="0" width="8" height="72" rx="4" fill="#F85149"/>
+    <text x="24" y="30" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="700" fill="#FF7B72">GATE 2 · 门禁拦截（起草 PR 前）</text>
+    <text x="24" y="56" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#F0F6FC">任一 [required] 项 FAIL / BLOCKED / NOT CHECKED 均阻断</text>
+  </g>
+</svg>

@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="410" viewBox="0 0 1200 410"
+     role="img" aria-labelledby="title desc">
+  <title id="title">oak-pr-review — Tailored PR Review and CI Gate Skill for Oak and Quercus</title>
+  <desc id="desc">Hero card showing oak-pr-review four modes on the left and real read-only collect_oak_context.py output signals on the right.</desc>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1198" height="408" rx="24" fill="#0D1117" stroke="#30363D" stroke-width="1.5"/>
+
+  <!-- Subtle Oak NLE timeline ticks motif along top edge -->
+  <g id="timeline-motif" stroke="#21262D" stroke-width="1.5">
+    <line x1="56" y1="24" x2="1008" y2="24"/>
+    <line x1="56" y1="18" x2="56" y2="30" stroke="#3FB950"/>
+    <line x1="176" y1="20" x2="176" y2="28"/>
+    <line x1="296" y1="20" x2="296" y2="28"/>
+    <line x1="416" y1="20" x2="416" y2="28"/>
+    <line x1="536" y1="18" x2="536" y2="30" stroke="#E08A3C"/>
+    <line x1="656" y1="20" x2="656" y2="28"/>
+    <line x1="776" y1="20" x2="776" y2="28"/>
+    <line x1="896" y1="18" x2="896" y2="30" stroke="#58A6FF"/>
+    <line x1="1008" y1="20" x2="1008" y2="28"/>
+  </g>
+  <text x="1144" y="29" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" fill="#8B949E">v0.1.0 · MIT</text>
+
+  <!-- Left: Identity and modes -->
+  <g id="title-block" transform="translate(56 54)">
+    <rect x="0" y="0" width="332" height="34" rx="10" fill="#12261E" stroke="#2EA043" stroke-width="1.2"/>
+    <circle cx="18" cy="17" r="5" fill="#3FB950"/>
+    <text x="34" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700" fill="#3FB950">OAK &amp; QUERCUS AGENT SKILL</text>
+
+    <text x="0" y="96" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="60" font-weight="800" fill="#F0F6FC" letter-spacing="-1">oak-pr-review</text>
+
+    <text x="0" y="142" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" fill="#C9D1D9">Catch bugs, architecture violations, and CI breaks</text>
+    <text x="0" y="174" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" fill="#C9D1D9">locally before pushing to Oak or Quercus.</text>
+
+    <!-- Mode pills (2x2) -->
+    <g transform="translate(0 206)">
+      <rect x="0" y="0" width="272" height="44" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <circle cx="20" cy="22" r="5.5" fill="#3FB950"/>
+      <text x="36" y="28" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="700" fill="#F0F6FC">review</text>
+      <text x="114" y="28" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#8B949E">Two-Axis Audit</text>
+
+      <rect x="288" y="0" width="272" height="44" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <circle cx="308" cy="22" r="5.5" fill="#E08A3C"/>
+      <text x="324" y="28" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="700" fill="#F0F6FC">ci-check</text>
+      <text x="424" y="28" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#8B949E">Local CI Gate</text>
+
+      <rect x="0" y="56" width="272" height="44" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <circle cx="20" cy="78" r="5.5" fill="#58A6FF"/>
+      <text x="36" y="84" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="700" fill="#F0F6FC">pr-draft</text>
+      <text x="134" y="84" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#8B949E">English PR</text>
+
+      <rect x="288" y="56" width="272" height="44" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <circle cx="308" cy="78" r="5.5" fill="#F0F6FC"/>
+      <text x="324" y="84" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="700" fill="#F0F6FC">full</text>
+      <text x="382" y="84" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#8B949E">Gated Pipeline</text>
+    </g>
+  </g>
+
+  <!-- Right: Real collector terminal proof -->
+  <g id="proof-terminal" transform="translate(652 54)">
+    <rect x="0" y="0" width="492" height="306" rx="16" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+    <line x1="0" y1="44" x2="492" y2="44" stroke="#30363D" stroke-width="1.2"/>
+
+    <!-- Window chrome -->
+    <circle cx="22" cy="22" r="5.5" fill="#484F58"/>
+    <circle cx="40" cy="22" r="5.5" fill="#484F58"/>
+    <circle cx="58" cy="22" r="5.5" fill="#484F58"/>
+    <text x="78" y="28" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" fill="#C9D1D9">collect_oak_context.py</text>
+    <rect x="378" y="10" width="98" height="24" rx="8" fill="#12261E" stroke="#2EA043" stroke-width="1"/>
+    <text x="427" y="27" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="700" fill="#3FB950">READ-ONLY</text>
+
+    <!-- Live sampled signals -->
+    <text x="20" y="78" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#8B949E">Repo:</text>
+    <text x="84" y="78" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="700" fill="#F0F6FC">oak</text>
+    <text x="128" y="78" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#8B949E">(base: upstream/main)</text>
+
+    <text x="20" y="110" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#8B949E">Risk:</text>
+    <text x="84" y="110" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#C9D1D9">SDK consumers (7) · GPU/cfg (2)</text>
+
+    <!-- CLA warning pill -->
+    <rect x="20" y="128" width="452" height="34" rx="8" fill="#2B1D12" stroke="#E08A3C" stroke-width="1.2"/>
+    <text x="32" y="151" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700" fill="#F2B366">! CLA: 2 commits missing Signed-off-by</text>
+
+    <!-- Gitlink warning pill -->
+    <rect x="20" y="172" width="452" height="34" rx="8" fill="#2D1418" stroke="#F85149" stroke-width="1.2"/>
+    <text x="32" y="195" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700" fill="#FF7B72">! Submodule gitlink changed -&gt; block PR</text>
+
+    <!-- Required checks -->
+    <text x="20" y="236" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700" fill="#3FB950">[required]</text>
+    <text x="132" y="236" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" fill="#F0F6FC">tooling/check_sdk_consumers.py</text>
+
+    <text x="20" y="266" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700" fill="#3FB950">[required]</text>
+    <text x="132" y="266" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" fill="#F0F6FC">cargo test --workspace --no-run</text>
+
+    <text x="20" y="294" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="16" fill="#8B949E">Zero-config · Host-neutral · English PR · Chinese reports</text>
+  </g>
+</svg>
