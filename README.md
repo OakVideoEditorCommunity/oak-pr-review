@@ -84,7 +84,7 @@ Review findings are split into two independent axes so clean formatting never hi
 Copy and send this prompt to your AI coding agent:
 
 ```text
-Please install this skill from https://github.com/liangshengsheng12333/oak-pr-review
+Please install this skill from https://github.com/OakVideoEditorCommunity/oak-pr-review
 ```
 
 ### 2. Install via Skills CLI
@@ -92,7 +92,7 @@ Please install this skill from https://github.com/liangshengsheng12333/oak-pr-re
 If you use the Skills CLI (Node.js is only needed for this optional installer, not for running the skill):
 
 ```bash
-npx skills add liangshengsheng12333/oak-pr-review
+npx skills add OakVideoEditorCommunity/oak-pr-review
 ```
 
 ### 3. Manual Local Copy

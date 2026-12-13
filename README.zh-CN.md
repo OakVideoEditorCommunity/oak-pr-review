@@ -84,7 +84,7 @@ Recommended local CI checks:
 复制下面这句话发给你的 AI 编码 Agent 即可：
 
 ```text
-请帮我安装这个 Skill：https://github.com/liangshengsheng12333/oak-pr-review
+请帮我安装这个 Skill：https://github.com/OakVideoEditorCommunity/oak-pr-review
 ```
 
 ### 2. 通过 Skills CLI 安装
@@ -92,7 +92,7 @@ Recommended local CI checks:
 如果你使用 Skills CLI（Node.js 仅用于此可选安装命令，非本 Skill 运行依赖）：
 
 ```bash
-npx skills add liangshengsheng12333/oak-pr-review
+npx skills add OakVideoEditorCommunity/oak-pr-review
 ```
 
 ### 3. 手动本地复制
