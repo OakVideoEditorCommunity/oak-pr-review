@@ -43,6 +43,42 @@ def run_collector(repo: Path, *extra: str) -> subprocess.CompletedProcess[str]:
 
 
 class CollectOakContextTests(unittest.TestCase):
+    def test_managed_oak(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            init_repo(root)
+            project = root / "dotnet/Oak.Desktop/Oak.Desktop.csproj"
+            project.parent.mkdir(parents=True)
+            project.touch()
+            (root / "Oak.sln").touch()
+            run_git(root, "add", ".")
+            run_git(root, "commit", "-m", "baseline")
+            for path in ("README.md", "server/src/main.rs", "assets/i18n/en.json", "ai/schema/tools/edit.json",
+                         ".github/workflows/managed.yml", "dotnet/Directory.Build.targets"):
+                with self.subTest(path=path):
+                    file = root / path
+                    file.parent.mkdir(parents=True, exist_ok=True)
+                    file.touch()
+                    result = run_collector(root, "--json", "--base", "HEAD")
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    data = json.loads(result.stdout)
+                    self.assertEqual(data["repo_kind"], "oak-csharp")
+                    commands = [c["command"] for c in data["recommended_checks"]]
+                    if path in ("README.md", "server/src/main.rs"):
+                        self.assertEqual(commands, [])
+                    else:
+                        self.assertEqual(commands[:2], [
+                            "dotnet restore dotnet/Oak.UnitTests --locked-mode",
+                            "dotnet test dotnet/Oak.UnitTests -c Release --no-restore",
+                        ])
+                        self.assertIn("test-exports.py", commands[2])
+                        self.assertFalse(any("cargo check --workspace" in c for c in commands))
+                    if path.startswith("ai/"):
+                        self.assertTrue(any("ai/ci/run.sh" in c for c in commands))
+                    if path.endswith(".targets"):
+                        self.assertIn(path, data["signals"]["executable_hooks_touched"])
+                    file.unlink()
+
     def test_oak_sdk_ai_oversized_and_signoff_detection(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)

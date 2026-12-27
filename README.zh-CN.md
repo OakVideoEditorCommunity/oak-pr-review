@@ -15,6 +15,8 @@
 
 专为 **[OakVideoEditorCommunity/oak](https://github.com/OakVideoEditorCommunity/oak)** 与 **[OakVideoEditorCommunity/quercus-engine](https://github.com/OakVideoEditorCommunity/quercus-engine)** 社团及社区贡献者定制的 Agent Skill。它将**跨平台只读上下文采样脚本、双轴防掩盖代码审查、Push/PR 前本地 CI 门禁、以及上游合规纯英文 PR 正文生成**整合进一条带硬门禁的工作流——让你在推送代码前就把 Bug、架构越界、跨平台 CI 踩红和 `CLA.md` 漏签全部拦截在本地。
 
+C# 版 Oak（`oak-csharp`）使用 .NET 10 锁定依赖还原、Release 单元测试和 Linux SDK 导出检查。详见[审查说明](SKILL.md#managed-oak-oak-csharp)。
+
 ---
 
 ## 推送前先看真实效果
@@ -52,7 +54,7 @@ Recommended local CI checks:
 ## 四大核心功能详解
 
 ### 1. 跨平台只读上下文采集（`scripts/collect_oak_context.py`）
-- **双仓与最近基线自动识别**：自动区分 `oak`、`quercus-engine` 与非 Oak 仓库；在 fork 仓库下优先选距 `HEAD` 最近的可信上游基线（如 `upstream/main`），避免选到过时的 `origin/main`；当分支已有提交且工作区还有未提交/未跟踪文件时，**以 merge-base 对比工作树一并纳入**，绝不静默丢弃分支提交。
+- **双仓与最近基线自动识别**：自动区分 `oak`、`oak-csharp`、`quercus-engine` 与非 Oak 仓库；在 fork 仓库下优先选距 `HEAD` 最近的可信上游基线（如 `upstream/main`），避免选到过时的 `origin/main`；当分支已有提交且工作区还有未提交/未跟踪文件时，**以 merge-base 对比工作树一并纳入**，绝不静默丢弃分支提交。
 - **点文件、中文路径与重命名零失真**：统一使用 `git --no-optional-locks -c core.quotepath=false` 与 `-z` NUL 分隔解析，彻底避免 `.github/workflows/` 前导点丢失、中文路径八进制转义乱码或跨目录重命名丢失原风险域。
 - **Oak / Quercus 专属信号探测**：精准命中 SDK 消费层、独立 `ai/` workspace、`quercus-engine` 真实 C ABI 源目录（`crates/quercus-engine-rs/src/`，不对 `tests/` 误报）、代码 diff 中新增的 `#[cfg(...)]`、被改动的脚本/构建钩子、已提交的 `quercus-engine` gitlink 变更（mode `160000`）、软链/Windows Junction、非 `vendor/` 超长 Rust 文件（>500 / >1000 行），以及缺少 `Signed-off-by` 的提交。
 

@@ -15,6 +15,8 @@
 
 An agent skill tailored specifically for **[OakVideoEditorCommunity/oak](https://github.com/OakVideoEditorCommunity/oak)** and **[OakVideoEditorCommunity/quercus-engine](https://github.com/OakVideoEditorCommunity/quercus-engine)**. It combines a read-only cross-platform context collector, two-axis code review, local pre-push CI verification, and structured English PR drafting into one gated workflow—so contributors catch architecture violations, missing tests, broken builds, and CLA omissions locally before pushing.
 
+C# Oak (`oak-csharp`) uses .NET 10 locked restore, Release unit tests and Linux SDK export checks. See [managed review guidance](SKILL.md#managed-oak-oak-csharp).
+
 ---
 
 ## Real Output Before You Push
@@ -52,7 +54,7 @@ Run the complete `full` pipeline from end to end, or call any single stage direc
 ## Core Features in Detail
 
 ### 1. Cross-Platform Read-Only Context Collector (`scripts/collect_oak_context.py`)
-- **Automatic repo & base detection:** Distinguishes `oak`, `quercus-engine`, and non-Oak repositories; automatically selects the closest trusted base ref (`upstream/main` before stale forks) and keeps both committed branch changes and uncommitted working-tree edits in scope.
+- **Automatic repo & base detection:** Distinguishes `oak`, `oak-csharp`, `quercus-engine`, and non-Oak repositories; automatically selects the closest trusted base ref (`upstream/main` before stale forks) and keeps both committed branch changes and uncommitted working-tree edits in scope.
 - **Unicode, dotfile & rename safe:** Runs `git --no-optional-locks -c core.quotepath=false` with NUL-delimited (`-z`) parsing so dotfiles (`.github/workflows/`), Chinese paths, spaces, and cross-directory renames never break risk detection.
 - **Oak/Quercus risk signals:** Detects SDK consumers, standalone `ai/` workspaces, exact Quercus C ABI sources (`crates/quercus-engine-rs/src/` without false positives on `tests/`), `#[cfg(...)]` diffs, modified build/script hooks, committed `quercus-engine` gitlink bumps (mode `160000`), symlinks/Windows junctions, oversized Rust files (`>500` / `>1000` lines, excluding `vendor/`), and commits missing `Signed-off-by`.
 

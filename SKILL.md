@@ -1,8 +1,8 @@
 ---
 name: oak-pr-review
-description: Review Oak and Quercus changes, run local pre-push CI gates, and draft English PR descriptions (English default, Chinese optional for reports). Use when reviewing Oak/Quercus diffs, verifying CI before push, or preparing a PR. Do not use for routine coding or non-Oak repos.
+description: Review Oak (C# or Rust) and Quercus changes, run local pre-push CI gates, and draft English PR descriptions (English default, Chinese optional for reports). Use when reviewing Oak/Quercus diffs, verifying CI before push, or preparing a PR. Do not use for routine coding or non-Oak repos.
 license: MIT
-compatibility: Collector requires Python 3.10+ (stdlib only) and git; Oak SDK guard requires Python 3.11+ (`tomllib`); local CI requires Rust cargo. Verified on Windows; macOS and Linux static-checked only. Works with or without sub-agents.
+compatibility: Collector requires Python 3.10+ (stdlib only) and git; Oak SDK guard requires Python 3.11+ (`tomllib`); managed CI requires .NET 10 SDK, Rust checks require cargo. Verified on Windows; macOS and Linux static-checked only. Works with or without sub-agents.
 metadata:
   version: "0.1.0"
 ---
@@ -41,6 +41,15 @@ Pass `--json` when structured fields are needed. Handle stopping conditions imme
 - If `repo_kind` is `other`, warn that this skill is tailored to Oak and Quercus and ask whether to stop.
 - If `diff_mode` is `empty`: stop and ask for `--base <ref>` (for `ci-check`, never emit an empty passing table; only run baseline workspace checks if the user explicitly requests it).
 - If more than 50 commits appear against the auto-detected base, confirm or narrow `--base <ref>` before proceeding.
+
+## Managed Oak (oak-csharp)
+
+For `Oak.sln` with `dotnet/Oak.Desktop/Oak.Desktop.csproj`, use these rules in place of Rust workspace instructions in all modes and references.
+
+- Review C# against the checkout's CONTRIBUTING.md and nearby tests. Trace UI thread access, cancellation and disposal. For Quercus.NET changes check native signatures, ownership and callback lifetime against the pinned engine.
+- Inspect `.github/workflows/managed.yml`. Run the collector's managed commands from the repository root in order with .NET 10. Stop on restore failure. Linux also requires the SDK export guard tests. Keep AI headless checks for overlapping changes.
+- For desktop, packaging or interop changes, check the workflow's RID-specific NativeAOT publish and native verification steps. Report untested platforms explicitly. Unit tests alone do not verify publishing or native loading.
+- Skip root Cargo and Rust SDK consumer checks. Inspect any changed server or standalone workspace separately. Preserve submodule and cross-repo checks. In PR evidence list actual managed commands, platforms and skipped jobs.
 
 ## Step 2: Execute Mode Workflow
 
