@@ -86,9 +86,11 @@ STANDARDS_CANDIDATES = (
     "CONTRIBUTING.md",
     "CLA.md",
     "docs/code-style.md",
+    "docs/build.md",
     "rustfmt.toml",
     "GLOSSARY.md",
     ".github/workflows/ci.yml",
+    ".github/workflows/managed.yml",
     ".github/workflows/ai-headless.yml",
 )
 
@@ -152,6 +154,10 @@ def detect_python_cmd() -> str:
 
 
 def detect_repo_kind(repo_root: Path) -> str:
+    if (repo_root / "Oak.sln").is_file() and (
+        repo_root / "dotnet/Oak.Desktop/Oak.Desktop.csproj"
+    ).is_file():
+        return "oak-csharp"
     if (repo_root / "tooling" / "check_sdk_consumers.py").is_file() or (
         repo_root / "crates" / "oak-app" / "Cargo.toml"
     ).is_file():
@@ -517,8 +523,8 @@ def build_signals(
     gitlink_changes: list[str],
     diff_args: list[str],
 ) -> dict[str, Any]:
-    sdk_consumers = [f for f in risk_files if f.startswith(SDK_CONSUMER_PREFIXES)]
-    sdk_guard_script_touched = "tooling/check_sdk_consumers.py" in risk_files
+    sdk_consumers = [f for f in risk_files if f.startswith(SDK_CONSUMER_PREFIXES)] if repo_kind == "oak" else []
+    sdk_guard_script_touched = repo_kind == "oak" and "tooling/check_sdk_consumers.py" in risk_files
     ai_manifests: list[str] = []
     ai_any = any(
         f.startswith("ai/") or f == ".github/workflows/ai-headless.yml"
@@ -547,7 +553,7 @@ def build_signals(
             for f in risk_files
         )
     else:
-        root_rust_touched = any(
+        root_rust_touched = repo_kind != "oak-csharp" and any(
             f.endswith((".rs", "Cargo.toml", "Cargo.lock")) for f in risk_files
         )
 
@@ -555,6 +561,15 @@ def build_signals(
         f
         for f in risk_files
         if f.startswith(("tooling/", "ai/ci/", "ai/agent/scripts/", ".github/workflows/"))
+        or (
+            repo_kind == "oak-csharp"
+            and (
+                f.lower().endswith(
+                    (".csproj", ".csproj.user", ".proj", ".targets", ".props", ".py", ".sh", ".ps1", ".cmd", ".bat")
+                )
+                or f.lower().rsplit("/", 1)[-1] in ("nuget.config", "global.json", "packages.lock.json")
+            )
+        )
         or f.endswith(("build.rs", "package.json", "package-lock.json"))
     ]
 
@@ -573,6 +588,19 @@ def build_signals(
             cache_hints.append("Set OAK_DISABLE_AUDIO_DEVICE_ENUMERATION=1 when running workspace tests on Windows.")
 
     return {
+        "managed_touched": repo_kind == "oak-csharp" and any(
+            f.startswith(("dotnet/", "assets/i18n/", "ai/schema/tools/"))
+            or f.lower() in (
+                "oak.sln",
+                "directory.build.props",
+                "directory.build.targets",
+                "directory.packages.props",
+                "global.json",
+                "nuget.config",
+                ".github/workflows/managed.yml",
+            )
+            for f in risk_files
+        ),
         "root_rust_touched": root_rust_touched,
         "sdk_consumers_touched": sdk_consumers,
         "sdk_guard_script_touched": sdk_guard_script_touched,
@@ -593,7 +621,22 @@ def build_recommended_checks(repo_kind: str, signals: dict[str, Any]) -> list[di
     checks: list[dict[str, str]] = []
     py_cmd = detect_python_cmd()
 
-    if repo_kind == "oak":
+    if repo_kind in ("oak", "oak-csharp"):
+        if signals["managed_touched"]:
+            for name, command, tier in (
+                ("Restore managed tests", "dotnet restore dotnet/Oak.UnitTests --locked-mode", "required"),
+                ("Run managed tests", "dotnet test dotnet/Oak.UnitTests -c Release --no-restore", "required"),
+                (
+                    "Build desktop (locked)",
+                    "dotnet build dotnet/Oak.Desktop -c Release -p:RestoreLockedMode=true",
+                    "required",
+                ),
+                ("SDK export guard tests", f"{py_cmd} -B dotnet/Oak.SdkTests/test-exports.py", "required"),
+            ):
+                checks.append({
+                    "name": name, "tier": tier, "command": command,
+                    "reason": "Managed unit job in .github/workflows/managed.yml.",
+                })
         if signals["root_rust_touched"]:
             checks.append(
                 {
@@ -612,7 +655,10 @@ def build_recommended_checks(repo_kind: str, signals: dict[str, Any]) -> list[di
                     "reason": "Standalone AI workspaces are formatted separately from the root workspace.",
                 }
             )
-        if signals["sdk_consumers_touched"] or signals["sdk_guard_script_touched"] or signals["root_rust_touched"]:
+        if repo_kind == "oak" and (
+            signals["sdk_consumers_touched"] or signals["sdk_guard_script_touched"]
+            or signals["root_rust_touched"]
+        ):
             checks.append(
                 {
                     "name": "SDK consumer boundary guard (Python 3.11+)",
@@ -927,7 +973,7 @@ def format_human(data: dict[str, Any]) -> str:
         )
     if data["repo_kind"] == "other":
         lines.append(
-            "Warning: Repository is neither 'oak' nor 'quercus-engine'. oak-pr-review is tailored for Oak/Quercus."
+            "Warning: Repository is neither 'oak', 'oak-csharp', nor 'quercus-engine'. oak-pr-review is tailored for Oak/Quercus."
         )
     if len(data["commits"]) > 50:
         lines.append(
@@ -954,6 +1000,8 @@ def format_human(data: dict[str, Any]) -> str:
 
     sig = data["signals"]
     active_signals: list[str] = []
+    if sig["managed_touched"]:
+        active_signals.append("Managed SDK and application")
     if sig["sdk_consumers_touched"]:
         active_signals.append(f"SDK consumers ({len(sig['sdk_consumers_touched'])} files)")
     if sig["sdk_guard_script_touched"]:

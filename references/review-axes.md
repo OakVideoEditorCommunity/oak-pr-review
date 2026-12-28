@@ -15,8 +15,8 @@ Run both axes against the exact diff scope identified by `scripts/collect_oak_co
 
 Review in strict priority order:
 
-1. **Bug:** wrong calculation, crash/panic, missed edge case (empty input, zero dimensions, last frame, time-base rounding, floating-point `NaN`/`±Inf` bypassing `.clamp()`, integer overflow in coordinate mapping), broken caller, or a fix applied in one caller while the shared helper stays broken.
-2. **Risk:** unsafe FFI/pointer lifetime bugs (FFmpeg/OCIO/OFX/C ABI), data loss (errors swallowed, silent fallbacks returning false success, non-atomic writes), secrets or local absolute paths leaked into committed files.
+1. **Bug:** wrong calculation, crash/panic, missed edge case (empty input, zero dimensions, last frame, time-base rounding, floating-point `NaN`/`±Inf` bypassing clamp, integer overflow in coordinate mapping), broken caller, off-UI-thread Avalonia/UI access or missing cancellation/disposal in `oak-csharp`, or a fix applied in one caller while the shared helper stays broken.
+2. **Risk:** unsafe FFI/pointer/P/Invoke lifetime bugs (FFmpeg/OCIO/OFX/C ABI; `Quercus.NET` native signatures, ownership, and callback lifetime against the pinned engine), data loss (errors swallowed, silent fallbacks returning false success, non-atomic writes), secrets or local absolute paths leaked into committed files.
 3. **Scale & Concurrency:** lock contention on render/audio threads, check-then-write races, unbounded caches/buffers, full-frame clones on every draw, O(n²) scans over frames or timeline items.
 4. **Missing test:** risky new logic (parser, math edge cases, FFI boundary, undo/storage write, bug fix) lacking a focused test that fails when the behavior breaks.
 5. **Speed:** real hot-path slowdowns in rendering, scopes, resampling, or UI redraws (major slowdowns -> Should fix; micro-optimizations -> Nice to have).
@@ -29,18 +29,19 @@ Verification rule for Axis 1:
 
 ## 3. Axis 2 — Oak/Quercus Standards & Spec
 
-Read the standards files found by `collect_oak_context.py` (`CONTRIBUTING.md`, `docs/code-style.md`, `AGENTS.md`, `rustfmt.toml`). Strictly separate **Hard Violations** (Gate 1 blockers) from **Project Preferences** (report clearly, non-blocking unless widespread or requested).
+Read the standards files found by `collect_oak_context.py` (`CONTRIBUTING.md`, `docs/build.md`, `docs/zh/build-csharp.md`, `docs/code-style.md`, `AGENTS.md`, `rustfmt.toml`, `.github/workflows/managed.yml`). Strictly separate **Hard Violations** (Gate 1 blockers) from **Project Preferences** (report clearly, non-blocking unless widespread or requested).
 
 ### A. Hard Violations (Gate 1 Blockers)
 
-- **SDK Engine Boundary (`oak`):** For engine access, `crates/oak-app`, `crates/oak-cli`, and `examples/sdk_editor` must use only `quercus-engine-rs` and must not depend on or reference internal `oak_*::` engine crates (existing non-engine crates such as `oak-extensions`, `quercus-undo`, `gpui-kit`, and the approved one-way path dependency on `ai/oak-ai-tools` are allowed).
-- **AI Stack Isolation (`oak/ai/`):** Keep standalone `ai/` workspaces out of the root `crates/` workspace (aside from `oak-app`'s approved `default-features = false` path dependency on `ai/oak-ai-tools`); keep headless AI tests offline, key-free, and replayable.
-- **Error Integrity & Clean Commits:** Never hide missing capabilities behind silent fallbacks or false success; never include secrets, local absolute paths, temporary submodule links, or unrequested pre-existing user files in commits.
-- **CLA Compliance (`CLA.md`):** Flag missing `Signed-off-by` lines on commits intended for upstream or undisclosed AI-assisted origin when noted.
+- **SDK Engine Boundary (`oak-csharp` & `oak`):** On `oak-csharp`, keep native engine interop inside `dotnet/Quercus.NET/` matching the pinned `quercus-engine` exports (`dotnet/Quercus.NET/generate.py` and `check-exports.py`); on legacy Rust `oak`, `crates/oak-app`, `crates/oak-cli`, and `examples/sdk_editor` must use only `quercus-engine-rs` and must not depend on or reference internal `oak_*::` engine crates (existing non-engine crates such as `oak-extensions`, `quercus-undo`, `gpui-kit`, and the approved one-way path dependency on `ai/oak-ai-tools` are allowed).
+- **AI Stack Isolation (`ai/`):** Keep standalone `ai/` workspaces out of root Rust `crates/` workspaces (aside from `oak-app`'s approved `default-features = false` path dependency on `ai/oak-ai-tools` on legacy `oak`); keep headless AI tests offline, key-free, and replayable.
+- **Error Integrity & Clean Commits (all repos):** Never hide missing capabilities behind silent fallbacks or false success; never include secrets, local absolute paths, temporary submodule links, or unrequested pre-existing user files in commits.
+- **CLA Compliance (`CLA.md`, all repos):** Flag missing `Signed-off-by` lines on commits intended for upstream or undisclosed AI-assisted origin when noted.
 
-### B. Project Preferences & Style Guide (`docs/code-style.md` + Maintainer Conventions)
+### B. Project Preferences & Style Guide
 
-- **Maintainer Rust Conventions:**
+- **Managed Oak (`oak-csharp`):** Follow `docs/build.md`, `docs/zh/build-csharp.md`, `CONTRIBUTING.md`, and nearby C# tests/conventions; skip the Rust-only conventions below when reviewing C# code.
+- **Maintainer Rust Conventions (`oak` & `quercus-engine`):**
   - Prefer `impl From<i32> for T` and `impl From<T> for i32` for new enum-integer conversions instead of new handwritten `from_i32` / `as_i32` helpers (keep legacy APIs compatible).
   - Prefer struct literal + `..Default::default()` over `let mut x = Default::default()` followed by field-by-field mutation.
   - Access `pub` fields directly instead of adding or calling redundant C++-style `get_*` / `set_*` wrappers.
@@ -76,7 +77,7 @@ Report under Spec (missing core acceptance criteria count as Gate 1 blockers):
 
 ## 4. Parallel Execution & Output Format
 
-- **Parallel sub-agents (when supported by host):** Spawn two fresh read-only sub-agents—one for Axis 1 (Quality, Safety & Lean) and one for Axis 2 (Standards + Spec, passing standards paths, Hard/Preference rules, smell baseline, and spec text). Aggregate without cross-axis reranking.
+- **Parallel sub-agents (when supported by host):** Spawn two fresh read-only sub-agents—one for Axis 1 (Quality, Safety & Lean) and one for Axis 2 (Standards + Spec, passing `repo_kind`, standards paths, Hard/Preference rules, smell baseline, and spec text). When `repo_kind` is `oak-csharp`, explicitly pass `repo_kind` and the `SKILL.md#managed-oak-oak-csharp` rules to **both** sub-agents so neither falls back to Rust-only rules. Aggregate without cross-axis reranking.
 - **Single-agent fallback:** Complete Axis 1 first, then Axis 2 in independent sections.
 
 ### Report Structure

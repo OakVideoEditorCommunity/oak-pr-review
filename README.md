@@ -7,13 +7,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/OakVideoEditorCommunity/oak"><img src="https://img.shields.io/badge/Target-Oak%20%26%20Quercus-2ea44f" alt="Target Oak and Quercus"></a>
+  <a href="https://github.com/OakVideoEditorCommunity/oak-editor"><img src="https://img.shields.io/badge/Target-Oak%20%26%20Quercus-2ea44f" alt="Target Oak and Quercus"></a>
   <a href="./SKILL.md"><img src="https://img.shields.io/badge/Version-0.1.0-1f6feb" alt="Version 0.1.0"></a>
   <a href="./scripts/collect_oak_context.py"><img src="https://img.shields.io/badge/Python-3.10%2B%20%2F%203.11%2B-3776ab" alt="Python 3.10+ and 3.11+"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-d29922" alt="MIT License"></a>
 </p>
 
-An agent skill tailored specifically for **[OakVideoEditorCommunity/oak](https://github.com/OakVideoEditorCommunity/oak)** and **[OakVideoEditorCommunity/quercus-engine](https://github.com/OakVideoEditorCommunity/quercus-engine)**. It combines a read-only cross-platform context collector, two-axis code review, local pre-push CI verification, and structured English PR drafting into one gated workflow—so contributors catch architecture violations, missing tests, broken builds, and CLA omissions locally before pushing.
+An agent skill tailored specifically for **[OakVideoEditorCommunity/oak-editor](https://github.com/OakVideoEditorCommunity/oak-editor)** (and legacy Rust **[OakVideoEditorCommunity/oak](https://github.com/OakVideoEditorCommunity/oak)**) and **[OakVideoEditorCommunity/quercus-engine](https://github.com/OakVideoEditorCommunity/quercus-engine)**. It combines a read-only cross-platform context collector, two-axis code review, local pre-push CI verification, and structured English PR drafting into one gated workflow—so contributors catch architecture violations, missing tests, broken builds, and CLA omissions locally before pushing.
+
+C# Oak (`oak-csharp`) uses .NET 10 locked restore, Release unit tests, locked `Oak.Desktop` build, and cross-platform SDK export guard tests. See [managed review guidance](SKILL.md#managed-oak-oak-csharp).
 
 ---
 
@@ -52,7 +54,7 @@ Run the complete `full` pipeline from end to end, or call any single stage direc
 ## Core Features in Detail
 
 ### 1. Cross-Platform Read-Only Context Collector (`scripts/collect_oak_context.py`)
-- **Automatic repo & base detection:** Distinguishes `oak`, `quercus-engine`, and non-Oak repositories; automatically selects the closest trusted base ref (`upstream/main` before stale forks) and keeps both committed branch changes and uncommitted working-tree edits in scope.
+- **Automatic repo & base detection:** Distinguishes `oak`, `oak-csharp`, `quercus-engine`, and non-Oak repositories; automatically selects the closest trusted base ref (`upstream/main` before stale forks) and keeps both committed branch changes and uncommitted working-tree edits in scope.
 - **Unicode, dotfile & rename safe:** Runs `git --no-optional-locks -c core.quotepath=false` with NUL-delimited (`-z`) parsing so dotfiles (`.github/workflows/`), Chinese paths, spaces, and cross-directory renames never break risk detection.
 - **Oak/Quercus risk signals:** Detects SDK consumers, standalone `ai/` workspaces, exact Quercus C ABI sources (`crates/quercus-engine-rs/src/` without false positives on `tests/`), `#[cfg(...)]` diffs, modified build/script hooks, committed `quercus-engine` gitlink bumps (mode `160000`), symlinks/Windows junctions, oversized Rust files (`>500` / `>1000` lines, excluding `vendor/`), and commits missing `Signed-off-by`.
 
@@ -65,9 +67,10 @@ Review findings are split into two independent axes so clean formatting never hi
 - **Host-adaptive execution:** Spawns parallel read-only sub-agents when supported, or runs both axes sequentially without cross-axis reranking.
 
 ### 3. Local Pre-Push CI Gate (`ci-check`)
-- **In `oak`:** Root + 3 standalone `ai/` workspace `cargo fmt --all -- --check`, `tooling/check_sdk_consumers.py`, `cargo check --workspace --locked`, full `cargo test --workspace --locked --no-run`, targeted tests, and `ai/ci/run.sh` (with full pre-steps and no false-green `OAK_CI_SKIP_*` bypass).
+- **In `oak-csharp`:** .NET 10 locked restore (`dotnet restore dotnet/Oak.UnitTests --locked-mode`), Release unit tests (`dotnet test dotnet/Oak.UnitTests -c Release --no-restore`), locked desktop build (`dotnet build dotnet/Oak.Desktop -c Release -p:RestoreLockedMode=true`), cross-platform SDK export guard tests (`dotnet/Oak.SdkTests/test-exports.py`), `[optional-platform]` RID-specific NativeAOT publish/native verification, plus overlapping `ai/` checks.
+- **In `oak` (legacy Rust):** Root + 3 standalone `ai/` workspace `cargo fmt --all -- --check`, `tooling/check_sdk_consumers.py`, `cargo check --workspace --locked`, full `cargo test --workspace --locked --no-run`, targeted tests, and `ai/ci/run.sh` (with full pre-steps and no false-green `OAK_CI_SKIP_*` bypass).
 - **In `quercus-engine`:** `cargo fmt --all -- --check`, C ABI drift checks (`tooling/gen_c_header.py --check`, `tooling/gen_c_api_docs.py --check`), `DOCS_RS` doc builds (both POSIX and Windows PowerShell 5.1 syntax), optional Linux `cc`/`c++` C11/C++17 header syntax checks, `cargo test --workspace --no-run`, and single-threaded targeted tests.
-- **Platform matrix & cross-repo guard:** Prompts reading `.github/workflows/ci.yml` for Linux/macOS/Windows codec/FFmpeg/OCIO/GPU differences, blocks Ready `oak` PRs when an unmerged `quercus-engine` gitlink is detected, flags dirty submodules/temporary links without destructive auto-cleanup, and inspects modified executable scripts/build hooks before running untrusted PRs.
+- **Platform matrix & cross-repo guard:** Prompts reading `.github/workflows/managed.yml` / `.github/workflows/ci.yml` for Linux/macOS/Windows packaging, interop, codec, FFmpeg, OCIO, and GPU differences, blocks Ready `oak-editor` / `oak` PRs when an unmerged `quercus-engine` gitlink or pinned ref is detected, flags dirty submodules/temporary links without destructive auto-cleanup, and inspects modified executable scripts/build hooks before running untrusted PRs.
 - **Zero-illusion verdict:** Every `[required]` item must be `PASS` (even `NOT CHECKED` blocks Gate 2); only `[optional-platform]` items (such as Linux `cc`/`c++` on Windows) may pass as `NOT CHECKED` with explicit disclosure.
 
 ### 4. Structured English PR Drafting (`pr-draft`) & Gated Pipeline (`full`)
@@ -101,7 +104,7 @@ Clone this repository and copy the folder (`SKILL.md`, `references/`, `scripts/`
 
 ## Configuration & Credentials
 
-**No extra configuration or API keys required.** The skill runs locally using your existing `git`, Python, and Rust `cargo` toolchains. Optional remote GitHub issue lookup reuses your existing `gh` CLI authentication if available.
+**No extra configuration or API keys required.** The skill runs locally using your existing `git`, Python, `.NET 10 SDK` (for C# Oak), and Rust `cargo` toolchains. Optional remote GitHub issue lookup reuses your existing `gh` CLI authentication if available.
 
 ---
 
@@ -120,12 +123,12 @@ Clone this repository and copy the folder (`SKILL.md`, `references/`, `scripts/`
 ## Requirements & Compatibility
 
 - **Required runtime:** Python 3.10+ (standard library only) and `git` for `collect_oak_context.py`; **Python 3.11+** is required when running `oak/tooling/check_sdk_consumers.py` (uses `tomllib`).
-- **Optional runtime:** Rust `cargo` toolchain (for local CI checks), `bash` + Node 24 + `ffmpeg` (for `ai/ci/run.sh`), `cc`/`c++` (for Linux/Unix C11/C++17 header checks), and `gh` CLI (for remote issue lookup).
+- **Optional runtime:** `.NET 10 SDK` (for managed `oak-csharp` local CI checks), Rust `cargo` toolchain (for Rust local CI checks), `bash` + Node 24 + `ffmpeg` (for `ai/ci/run.sh`), `cc`/`c++` (for Linux/Unix C11/C++17 header checks), and `gh` CLI (for remote issue lookup).
 - **Host capabilities:** Host-neutral; works with any standard agent host, with or without parallel sub-agent support.
 
 | Dimension | Status |
 | --- | --- |
-| Windows | Verified (12 regression tests + live read-only checks on `oak` and `quercus-engine`) |
+| Windows | Verified (14 regression tests + live read-only checks on `oak-editor`, `oak`, and `quercus-engine`; managed `.NET` commands static-checked against `managed.yml`) |
 | macOS / Linux | Static-checked only (unverified on host OS) |
 | Without sub-agent support | Supported (sequential two-axis fallback) |
 | Without browser / GUI | Supported |
@@ -134,22 +137,22 @@ Clone this repository and copy the folder (`SKILL.md`, `references/`, `scripts/`
 ## Data, Privacy & Security Boundaries
 
 - `scripts/collect_oak_context.py` invokes `git` with `--no-optional-locks` (`GIT_OPTIONAL_LOCKS=0`) and `-c core.quotepath=false`; it never modifies repository files or git history.
-- Running `ci-check` commands produces standard local Cargo build artifacts (`target/`) and AI CI logs (`${HOME}/.local/share/oak-ai/runs/`); on external or untrusted PRs, modified scripts and build hooks must be inspected and approved before execution.
+- Running `ci-check` commands produces standard local `.NET` (`bin/`/`obj/`, plus `dotnet/artifacts/` on publish) or Cargo (`target/`) build artifacts and AI CI logs (`${HOME}/.local/share/oak-ai/runs/`); on external or untrusted PRs, modified scripts and build hooks must be inspected and approved before execution.
 - No telemetry or third-party endpoints are contacted by the skill scripts. Source diffs and outputs remain inside your active agent session.
 - The skill never runs `git push`, `gh pr create`, `gh pr ready`, or destructive file/submodule cleanup without explicit user approval.
 
 ## Scope & Neighboring Skills
 
-- **In scope:** Code review, local pre-push CI verification, and English PR drafting specifically for `OakVideoEditorCommunity/oak` and `OakVideoEditorCommunity/quercus-engine`.
+- **In scope:** Code review, local pre-push CI verification, and English PR drafting specifically for `OakVideoEditorCommunity/oak-editor` (and legacy Rust `OakVideoEditorCommunity/oak`) and `OakVideoEditorCommunity/quercus-engine`.
 - **Out of scope:** Routine feature coding, debugging, whole-repository audits, or non-Oak repositories (use generic review or audit skills for other projects).
 
 ## Running Tests & Troubleshooting
 
 ```bash
-# Run the 12-case regression suite (macOS / Linux)
+# Run the 14-case regression suite (macOS / Linux)
 python3 -m unittest discover -s tests -v
 
-# Run the 12-case regression suite (Windows)
+# Run the 14-case regression suite (Windows)
 py -3 -m unittest discover -s tests -v
 
 # Test read-only context collection directly against an Oak or Quercus checkout
