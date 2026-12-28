@@ -86,9 +86,11 @@ STANDARDS_CANDIDATES = (
     "CONTRIBUTING.md",
     "CLA.md",
     "docs/code-style.md",
+    "docs/build.md",
     "rustfmt.toml",
     "GLOSSARY.md",
     ".github/workflows/ci.yml",
+    ".github/workflows/managed.yml",
     ".github/workflows/ai-headless.yml",
 )
 
@@ -521,8 +523,8 @@ def build_signals(
     gitlink_changes: list[str],
     diff_args: list[str],
 ) -> dict[str, Any]:
-    sdk_consumers = [f for f in risk_files if f.startswith(SDK_CONSUMER_PREFIXES)]
-    sdk_guard_script_touched = "tooling/check_sdk_consumers.py" in risk_files
+    sdk_consumers = [f for f in risk_files if f.startswith(SDK_CONSUMER_PREFIXES)] if repo_kind == "oak" else []
+    sdk_guard_script_touched = repo_kind == "oak" and "tooling/check_sdk_consumers.py" in risk_files
     ai_manifests: list[str] = []
     ai_any = any(
         f.startswith("ai/") or f == ".github/workflows/ai-headless.yml"
@@ -559,9 +561,15 @@ def build_signals(
         f
         for f in risk_files
         if f.startswith(("tooling/", "ai/ci/", "ai/agent/scripts/", ".github/workflows/"))
-        or (repo_kind == "oak-csharp" and f.lower().endswith(
-            (".csproj", ".targets", ".props", ".py", ".sh", ".ps1", "nuget.config", "global.json")
-        ))
+        or (
+            repo_kind == "oak-csharp"
+            and (
+                f.lower().endswith(
+                    (".csproj", ".csproj.user", ".proj", ".targets", ".props", ".py", ".sh", ".ps1", ".cmd", ".bat")
+                )
+                or f.lower().rsplit("/", 1)[-1] in ("nuget.config", "global.json", "packages.lock.json")
+            )
+        )
         or f.endswith(("build.rs", "package.json", "package-lock.json"))
     ]
 
@@ -582,7 +590,15 @@ def build_signals(
     return {
         "managed_touched": repo_kind == "oak-csharp" and any(
             f.startswith(("dotnet/", "assets/i18n/", "ai/schema/tools/"))
-            or f in ("Oak.sln", ".github/workflows/managed.yml")
+            or f.lower() in (
+                "oak.sln",
+                "directory.build.props",
+                "directory.build.targets",
+                "directory.packages.props",
+                "global.json",
+                "nuget.config",
+                ".github/workflows/managed.yml",
+            )
             for f in risk_files
         ),
         "root_rust_touched": root_rust_touched,
@@ -610,8 +626,12 @@ def build_recommended_checks(repo_kind: str, signals: dict[str, Any]) -> list[di
             for name, command, tier in (
                 ("Restore managed tests", "dotnet restore dotnet/Oak.UnitTests --locked-mode", "required"),
                 ("Run managed tests", "dotnet test dotnet/Oak.UnitTests -c Release --no-restore", "required"),
-                ("Linux SDK exports", f"{py_cmd} -B dotnet/Oak.SdkTests/test-exports.py",
-                 "required" if sys.platform.startswith("linux") else "optional-platform"),
+                (
+                    "Build desktop (locked)",
+                    "dotnet build dotnet/Oak.Desktop -c Release -p:RestoreLockedMode=true",
+                    "required",
+                ),
+                ("SDK export guard tests", f"{py_cmd} -B dotnet/Oak.SdkTests/test-exports.py", "required"),
             ):
                 checks.append({
                     "name": name, "tier": tier, "command": command,
@@ -953,7 +973,7 @@ def format_human(data: dict[str, Any]) -> str:
         )
     if data["repo_kind"] == "other":
         lines.append(
-            "Warning: Repository is neither 'oak' nor 'quercus-engine'. oak-pr-review is tailored for Oak/Quercus."
+            "Warning: Repository is neither 'oak', 'oak-csharp', nor 'quercus-engine'. oak-pr-review is tailored for Oak/Quercus."
         )
     if len(data["commits"]) > 50:
         lines.append(

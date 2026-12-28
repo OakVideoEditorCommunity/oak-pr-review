@@ -43,41 +43,139 @@ def run_collector(repo: Path, *extra: str) -> subprocess.CompletedProcess[str]:
 
 
 class CollectOakContextTests(unittest.TestCase):
-    def test_managed_oak(self):
+    def test_managed_oak(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             init_repo(root)
             project = root / "dotnet/Oak.Desktop/Oak.Desktop.csproj"
             project.parent.mkdir(parents=True)
             project.touch()
-            (root / "Oak.sln").touch()
+            (root / "Oak.sln").write_text("baseline\n", encoding="utf-8")
+            (root / ".github/workflows").mkdir(parents=True, exist_ok=True)
+            (root / ".github/workflows/managed.yml").write_text("name: managed\n", encoding="utf-8")
+            (root / "docs").mkdir(parents=True, exist_ok=True)
+            (root / "docs/build.md").write_text("# build\n", encoding="utf-8")
             run_git(root, "add", ".")
             run_git(root, "commit", "-m", "baseline")
-            for path in ("README.md", "server/src/main.rs", "assets/i18n/en.json", "ai/schema/tools/edit.json",
-                         ".github/workflows/managed.yml", "dotnet/Directory.Build.targets"):
+            for path in (
+                "README.md",
+                "server/src/main.rs",
+                "assets/i18n/en.json",
+                "ai/schema/tools/edit.json",
+                "dotnet/Directory.Build.targets",
+                "Directory.Build.props",
+                "global.json",
+                "NuGet.Config",
+            ):
                 with self.subTest(path=path):
                     file = root / path
                     file.parent.mkdir(parents=True, exist_ok=True)
                     file.touch()
-                    result = run_collector(root, "--json", "--base", "HEAD")
-                    self.assertEqual(result.returncode, 0, result.stderr)
-                    data = json.loads(result.stdout)
-                    self.assertEqual(data["repo_kind"], "oak-csharp")
-                    commands = [c["command"] for c in data["recommended_checks"]]
-                    if path in ("README.md", "server/src/main.rs"):
-                        self.assertEqual(commands, [])
-                    else:
-                        self.assertEqual(commands[:2], [
-                            "dotnet restore dotnet/Oak.UnitTests --locked-mode",
-                            "dotnet test dotnet/Oak.UnitTests -c Release --no-restore",
-                        ])
-                        self.assertIn("test-exports.py", commands[2])
-                        self.assertFalse(any("cargo check --workspace" in c for c in commands))
-                    if path.startswith("ai/"):
-                        self.assertTrue(any("ai/ci/run.sh" in c for c in commands))
-                    if path.endswith(".targets"):
-                        self.assertIn(path, data["signals"]["executable_hooks_touched"])
-                    file.unlink()
+                    try:
+                        result = run_collector(root, "--json", "--base", "HEAD")
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        data = json.loads(result.stdout)
+                        self.assertEqual(data["repo_kind"], "oak-csharp")
+                        self.assertIn(".github/workflows/managed.yml", data["standards_files"])
+                        self.assertIn("docs/build.md", data["standards_files"])
+                        checks = data["recommended_checks"]
+                        commands = [c["command"] for c in checks]
+                        if path in ("README.md", "server/src/main.rs"):
+                            self.assertFalse(data["signals"]["managed_touched"])
+                            self.assertEqual(commands, [])
+                        else:
+                            self.assertTrue(data["signals"]["managed_touched"])
+                            self.assertEqual(commands[:3], [
+                                "dotnet restore dotnet/Oak.UnitTests --locked-mode",
+                                "dotnet test dotnet/Oak.UnitTests -c Release --no-restore",
+                                "dotnet build dotnet/Oak.Desktop -c Release -p:RestoreLockedMode=true",
+                            ])
+                            self.assertIn("test-exports.py", commands[3])
+                            self.assertEqual([c["tier"] for c in checks[:4]], ["required"] * 4)
+                            self.assertFalse(any("cargo check --workspace" in c for c in commands))
+                        if path.startswith("ai/"):
+                            self.assertTrue(any("ai/ci/run.sh" in c for c in commands))
+                        if path.lower().endswith((".targets", ".props")) or path.lower() in ("global.json", "nuget.config"):
+                            self.assertIn(path, data["signals"]["executable_hooks_touched"])
+                    finally:
+                        file.unlink(missing_ok=True)
+
+            # Verify tracked workflow + Oak.sln modifications and human-readable output
+            for tracked in (".github/workflows/managed.yml", "Oak.sln"):
+                with self.subTest(path=tracked):
+                    target = root / tracked
+                    orig = target.read_text(encoding="utf-8")
+                    target.write_text(orig + "# changed\n", encoding="utf-8")
+                    try:
+                        res_json = run_collector(root, "--json", "--base", "HEAD")
+                        self.assertEqual(res_json.returncode, 0, res_json.stderr)
+                        data = json.loads(res_json.stdout)
+                        self.assertTrue(data["signals"]["managed_touched"])
+                        self.assertEqual(len(data["recommended_checks"]), 4)
+                        if tracked == "Oak.sln":
+                            res_human = run_collector(root, "--base", "HEAD")
+                            self.assertEqual(res_human.returncode, 0, res_human.stderr)
+                            self.assertIn("Managed SDK and application", res_human.stdout)
+                            self.assertIn("dotnet build dotnet/Oak.Desktop -c Release -p:RestoreLockedMode=true", res_human.stdout)
+                    finally:
+                        target.write_text(orig, encoding="utf-8")
+
+    def test_managed_oak_precedence_hooks_and_signal_isolation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            # 1) Negative marker case: Oak.sln without dotnet/Oak.Desktop/Oak.Desktop.csproj -> other
+            sln_only = base / "sln-only"
+            sln_only.mkdir()
+            init_repo(sln_only)
+            (sln_only / "Oak.sln").write_text("v1\n", encoding="utf-8")
+            run_git(sln_only, "add", ".")
+            run_git(sln_only, "commit", "-s", "-m", "init")
+            (sln_only / "Oak.sln").write_text("v2\n", encoding="utf-8")
+            proc_other_json = run_collector(sln_only, "--json", "--base", "HEAD")
+            self.assertEqual(proc_other_json.returncode, 0, proc_other_json.stderr)
+            self.assertEqual(json.loads(proc_other_json.stdout)["repo_kind"], "other")
+            proc_other_human = run_collector(sln_only, "--base", "HEAD")
+            self.assertEqual(proc_other_human.returncode, 0, proc_other_human.stderr)
+            self.assertIn("neither 'oak', 'oak-csharp', nor 'quercus-engine'", proc_other_human.stdout)
+
+            # 2) Precedence (oak-csharp beats Rust oak markers), signal isolation, and exact hook matching
+            hybrid = base / "hybrid"
+            hybrid.mkdir()
+            init_repo(hybrid)
+            (hybrid / "Oak.sln").touch()
+            (hybrid / "dotnet/Oak.Desktop").mkdir(parents=True)
+            (hybrid / "dotnet/Oak.Desktop/Oak.Desktop.csproj").touch()
+            (hybrid / "tooling").mkdir(parents=True)
+            (hybrid / "tooling/check_sdk_consumers.py").write_text("# v1\n", encoding="utf-8")
+            (hybrid / "crates/oak-app/src").mkdir(parents=True)
+            (hybrid / "crates/oak-app/Cargo.toml").write_text("[package]\nname='oak-app'\n", encoding="utf-8")
+            (hybrid / "crates/oak-app/src/lib.rs").write_text("pub fn a() {}\n", encoding="utf-8")
+            run_git(hybrid, "add", ".")
+            run_git(hybrid, "commit", "-s", "-m", "init")
+
+            (hybrid / "crates/oak-app/src/lib.rs").write_text("pub fn a() { let _ = 1; }\n", encoding="utf-8")
+            (hybrid / "tooling/check_sdk_consumers.py").write_text("# v2\n", encoding="utf-8")
+            (hybrid / "dotnet/Oak.UnitTests").mkdir(parents=True)
+            (hybrid / "dotnet/Oak.UnitTests/Oak.UnitTests.csproj.user").write_text("<Project/>\n", encoding="utf-8")
+            (hybrid / "dotnet/Oak.UnitTests/packages.lock.json").write_text("{}\n", encoding="utf-8")
+            (hybrid / "dotnet/build.cmd").write_text("@echo off\n", encoding="utf-8")
+            (hybrid / "docs").mkdir(parents=True)
+            (hybrid / "docs/sample-global.json").write_text("{}\n", encoding="utf-8")
+
+            proc_hybrid = run_collector(hybrid, "--json", "--base", "HEAD")
+            self.assertEqual(proc_hybrid.returncode, 0, proc_hybrid.stderr)
+            data = json.loads(proc_hybrid.stdout)
+            self.assertEqual(data["repo_kind"], "oak-csharp")
+            self.assertEqual(data["signals"]["sdk_consumers_touched"], [])
+            self.assertFalse(data["signals"]["sdk_guard_script_touched"])
+            hooks = data["signals"]["executable_hooks_touched"]
+            self.assertIn("dotnet/Oak.UnitTests/Oak.UnitTests.csproj.user", hooks)
+            self.assertIn("dotnet/Oak.UnitTests/packages.lock.json", hooks)
+            self.assertIn("dotnet/build.cmd", hooks)
+            self.assertNotIn("docs/sample-global.json", hooks)
+            cmds = [c["command"] for c in data["recommended_checks"]]
+            self.assertFalse(any("check_sdk_consumers.py" in c for c in cmds))
+            self.assertFalse(any("cargo check --workspace" in c for c in cmds))
 
     def test_oak_sdk_ai_oversized_and_signoff_detection(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
